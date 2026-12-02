@@ -72,6 +72,20 @@ struct ROMHeaders extractHeaders() {
 	memcpy(&(headers.globalChecksum), ROMFile + GLOBAL_CHECKSUM_OFFSET, GLOBAL_CHECKSUM_SIZE);
 	headers.globalChecksum[GLOBAL_CHECKSUM_SIZE + 1] = '\0';
 
+	headers.ROMSizeTrue = (headers.ROMSize == 0) ? 32 * 1024 :
+			      (headers.ROMSize == 1) ? 64 * 1024 :
+			      (headers.ROMSize == 2) ? 128 * 1024 :
+			      (headers.ROMSize == 3) ? 256 * 1024 :
+			      (headers.ROMSize == 4) ? 512 * 1024 :
+			      (headers.ROMSize == 5) ? 1 * 1024 * 1024 :
+			      (headers.ROMSize == 6) ? 2 * 1024 * 1024 :
+			      (headers.ROMSize == 7) ? 4 * 1024 * 1024 :
+			      (headers.ROMSize == 8) ? 8 * 1024 * 1024 :
+			      (headers.ROMSize == 0x52) ? 1.1 * 1024 * 1024 :
+			      (headers.ROMSize == 0x53) ? 1.2 * 1024 * 1024 :
+			      (headers.ROMSize == 0x54) ? 1.5 * 1024 * 1024 : 0;
+
+
 	printf("Header Metadata-----------------------------------------------\n");
 
 	print_hex_bytes("Nintendo Logo", headers.nintendoLogo, sizeof(headers.nintendoLogo));
@@ -94,6 +108,11 @@ struct ROMHeaders extractHeaders() {
 
 	print_hex_bytes("Global Checksum", headers.globalChecksum, GLOBAL_CHECKSUM_SIZE);
 	
+	printf("True Size: %d bytes\n", headers.ROMSizeTrue);
+	if (!checksumMatch(headers.headerChecksum)){
+		perror("Corrupt file, checksum doesn't match");
+		return (struct ROMHeaders){0};
+	}
 	return headers;
 }
 
@@ -103,4 +122,13 @@ void print_hex_bytes(const char *label, const uint8_t *bytes, size_t len) {
         printf("%02X ", bytes[i]);
     }
     printf("\n");
+}
+
+bool checksumMatch(uint8_t headerChecksum) {
+	uint8_t checksum = 0;
+	for (uint16_t address = 0x0134; address <= 0x014C; address++) {
+		checksum = checksum - ROMFile[address] - 1;
+	}
+	printf("Our checksum %x | recomputed %x\n", headerChecksum, checksum);
+	return checksum == headerChecksum;
 }

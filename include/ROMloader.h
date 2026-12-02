@@ -59,6 +59,7 @@ struct ROMHeaders {
 	uint8_t maskROMVersionNumber;
 	uint8_t headerChecksum;
 	char globalChecksum[GLOBAL_CHECKSUM_SIZE + 1];
+	int ROMSizeTrue;
 };
 
 void readROMFile(char* filename);
@@ -71,4 +72,5 @@ struct ROMHeaders extractHeaders();
 
 static void print_hex_bytes(const char *label, const uint8_t *bytes, size_t len);
 
+bool checksumMatch(uint8_t headerChecksum);
 #endif
